@@ -9,3 +9,5 @@ reportlab==4.4.4
 firebase-admin
 google-auth
 requests
+mysql-connector-python==26.10.0
+python-dotenv

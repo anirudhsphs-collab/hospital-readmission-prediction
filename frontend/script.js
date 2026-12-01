@@ -15,8 +15,9 @@ const links = [
     ["index.html", "⌂", "Overview"],
     ["dashboard.html", "▦", "My Dashboard"],
     ["assessment.html", "✚", "New Assessment"],
+    ["historical.html", "⌕", "Historical Records"],
     ["dashboard.html#myHistory", "◷", "My History"],
-    ["dashboard.html#myProfile", "♙", "My Profile"],
+    ["profile.html", "♙", "My Profile"],
     ["stakeholder.html", "◎", "Stakeholder"],
     ["model.html", "▤", "Model Information"]
 ];
@@ -35,7 +36,7 @@ function renderSidebar() {
 
                 <div>
                     <h2>ReAdmit Care</h2>
-                    <small>Healthcare Analytics</small>
+                    <small>Personal Health Analytics</small>
                 </div>
             </div>
 
@@ -51,7 +52,7 @@ function renderSidebar() {
             </nav>
 
             <div class="sidebar-note">
-                General Physician Portal<br>
+                Patient Portal<br>
                 Academic ML Project
             </div>
 
@@ -595,7 +596,7 @@ if ($("predictionForm")) {
                 );
 
 
-                // SAVE PERSONAL ASSESSMENT TO FIRESTORE
+                // SAVE PERSONAL ASSESSMENT TO MYSQL
 
                 setStatus(
 
@@ -1059,7 +1060,7 @@ async function initializeResultPage() {
 
         "Assessment History":
             result.historySaved === false
-                ? "Not saved to cloud"
+                ? "Not saved to MySQL"
                 : "Saved personal assessment"
     };
 
@@ -1114,7 +1115,7 @@ async function initializeResultPage() {
 
             "reportStatus",
 
-            "Prediction completed, but cloud history saving failed.",
+            "Prediction completed, but MySQL history saving failed.",
 
             true
         );

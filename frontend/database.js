@@ -1,151 +1,309 @@
-
 import {
-    getFirestore,
-    doc,
-    collection,
-    setDoc,
-    addDoc,
-    getDoc,
-    getDocs,
-    deleteDoc,
-    query,
-    orderBy,
-    serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+    auth,
+    getCurrentUser,
+    getVerifiedToken
+} from "./auth.js";
 
-import {
-    getAuth
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-import "./auth.js";
+// ==========================================
+// API CONFIGURATION
+// ==========================================
 
-const auth = getAuth();
-const db = getFirestore();
+const API = window.location.port === "5500"
+    ? "http://127.0.0.1:8001"
+    : window.location.origin;
 
-// Check authenticated Google user
-function requireUser() {
-    const user = auth.currentUser;
 
-    if (
-        !user ||
-        !user.emailVerified ||
-        !user.providerData.some(
-            provider => provider.providerId === "google.com"
-        )
-    ) {
-        throw new Error("Please sign in with Google.");
+// ==========================================
+// AUTHENTICATED API REQUEST
+// ==========================================
+
+async function apiRequest(
+    endpoint,
+    method = "GET",
+    body = null
+) {
+
+    const user = await getCurrentUser();
+
+    if (!user) {
+
+        throw new Error(
+            "Please sign in with Google first."
+        );
+
     }
 
-    return user;
+    const ownerUid = user.uid;
+
+    const token = await getVerifiedToken();
+
+    if (auth.currentUser?.uid !== ownerUid) {
+
+        throw new Error(
+            "Authentication session changed."
+        );
+
+    }
+
+    const options = {
+
+        method,
+
+        cache: "no-store",
+
+        headers: {
+
+            "Authorization": `Bearer ${token}`,
+
+            "Content-Type": "application/json"
+
+        }
+
+    };
+
+    if (body !== null) {
+
+        options.body = JSON.stringify(body);
+
+    }
+
+    const response = await fetch(
+
+        `${API}${endpoint}`,
+
+        options
+
+    );
+
+    const data = await response.json()
+        .catch(() => ({}));
+
+    if (auth.currentUser?.uid !== ownerUid) {
+
+        throw new Error(
+            "Authentication session changed."
+        );
+
+    }
+
+    if (!response.ok) {
+
+        throw new Error(
+
+            typeof data.detail === "string"
+
+                ? data.detail
+
+                : `Database request failed (${response.status})`
+
+        );
+
+    }
+
+    return data;
+
 }
 
-// Save personal account profile
-export async function saveUserProfile() {
-    const user = requireUser();
 
-    const userRef = doc(db, "users", user.uid);
+// ==========================================
+// GET PATIENT PROFILE
+// ==========================================
 
-    await setDoc(userRef, {
-        uid: user.uid,
-        name: user.displayName || "",
-        email: user.email || "",
-        photoURL: user.photoURL || "",
-        updatedAt: serverTimestamp()
-    }, { merge: true });
-}
-
-// Get personal profile
 export async function getUserProfile() {
-    const user = requireUser();
 
-    const snapshot = await getDoc(
-        doc(db, "users", user.uid)
+    const profile = await apiRequest(
+        "/patients/me"
     );
 
-    return snapshot.exists()
-        ? snapshot.data()
-        : null;
+    return {
+
+        ...profile,
+
+        name: profile.full_name,
+
+        photoURL: auth.currentUser?.photoURL || ""
+
+    };
+
 }
 
-// Save assessment under the current user's account
-export async function saveAssessment(assessment) {
-    const user = requireUser();
 
-    await saveUserProfile();
+// ==========================================
+// PROFILE COMPATIBILITY
+// ==========================================
 
-    if (requireUser().uid !== user.uid) {
-        throw new Error("Account changed. Please try again.");
-    }
+export async function saveUserProfile() {
 
-    const assessmentRef = collection(
-        db,
-        "users",
-        user.uid,
-        "assessments"
+    return await getUserProfile();
+
+}
+
+
+// ==========================================
+// CREATE ASSESSMENT
+// ==========================================
+
+export async function saveAssessment({
+    features
+}) {
+
+    const result = await apiRequest(
+
+        "/assessments/",
+
+        "POST",
+
+        { features }
+
     );
 
-    const saved = await addDoc(assessmentRef, {
-        features: assessment.features,
-        prediction: assessment.prediction,
-        explanation: assessment.explanation || null,
-        createdAt: serverTimestamp()
-    });
+    return String(
+        result.assessment_id
+    );
 
-    return saved.id;
 }
 
-// Get current user's assessment history
+
+// ==========================================
+// FORMAT MYSQL ASSESSMENT
+// ==========================================
+
+function formatAssessment(record) {
+
+    const prediction = record.prediction || {
+
+        prediction:
+            record.prediction_class ?? null,
+
+        early_readmission_probability:
+            Number(record.risk_probability),
+
+        risk_level:
+            record.risk_level,
+
+        result:
+            record.prediction_class === 1
+
+                ? "Early readmission predicted"
+
+                : record.prediction_class === 0
+
+                    ? "Early readmission not predicted"
+
+                    : "Assessment completed.",
+
+        model:
+            "Tuned Random Forest"
+
+    };
+
+    return {
+
+        id:
+            String(record.assessment_id),
+
+        assessment_id:
+            record.assessment_id,
+
+        medical_id:
+            record.medical_id,
+
+        features:
+            record.features,
+
+        prediction,
+
+        explanation:
+            record.explanation || null,
+
+        createdAt: {
+
+            toDate: () =>
+                new Date(record.created_at)
+
+        },
+
+        updatedAt: {
+
+            toDate: () =>
+                new Date(record.updated_at)
+
+        }
+
+    };
+
+}
+
+
+// ==========================================
+// READ ALL ASSESSMENTS
+// ==========================================
+
 export async function getAssessmentHistory() {
-    const user = requireUser();
 
-    const historyRef = collection(
-        db,
-        "users",
-        user.uid,
-        "assessments"
+    const records = await apiRequest(
+        "/assessments/"
     );
 
-    const historyQuery = query(
-        historyRef,
-        orderBy("createdAt", "desc")
+    return records.map(
+        formatAssessment
     );
 
-    const snapshot = await getDocs(historyQuery);
-
-    if (requireUser().uid !== user.uid) {
-        throw new Error("Account changed. Please try again.");
-    }
-
-    return snapshot.docs.map(item => ({
-        id: item.id,
-        ...item.data()
-    }));
 }
 
-// Get a particular saved assessment
+
+// ==========================================
+// READ SINGLE ASSESSMENT
+// ==========================================
+
 export async function getAssessment(id) {
-    const user = requireUser();
 
-    const snapshot = await getDoc(
-        doc(db, "users", user.uid, "assessments", id)
+    const record = await apiRequest(
+
+        `/assessments/${encodeURIComponent(id)}`
+
     );
 
-    if (requireUser().uid !== user.uid) {
-        throw new Error("Account changed. Please try again.");
-    }
+    return formatAssessment(record);
 
-    return snapshot.exists()
-        ? { id: snapshot.id, ...snapshot.data() }
-        : null;
 }
 
-// Delete a personal assessment
+
+// ==========================================
+// UPDATE ASSESSMENT
+// ==========================================
+
+export async function updateAssessment(
+    id,
+    features
+) {
+
+    return await apiRequest(
+
+        `/assessments/${encodeURIComponent(id)}`,
+
+        "PUT",
+
+        { features }
+
+    );
+
+}
+
+
+// ==========================================
+// DELETE ASSESSMENT
+// ==========================================
+
 export async function deleteAssessment(id) {
-    const user = requireUser();
 
-    await deleteDoc(
-        doc(db, "users", user.uid, "assessments", id)
+    return await apiRequest(
+
+        `/assessments/${encodeURIComponent(id)}`,
+
+        "DELETE"
+
     );
-}
 
-export { db };
+}

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>ReAdmit Care | My Profile</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+
+        .profile-container {
+            max-width: 850px;
+            margin: 25px auto;
+        }
+
+        .profile-id {
+            background: #eaf7f7;
+            border-left: 5px solid #087f83;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .profile-id strong {
+            display: block;
+            font-size: 23px;
+            color: #087f83;
+            margin-top: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+            margin: 25px 0;
+        }
+
+        .profile-fields label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .profile-fields input,
+        .profile-fields select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #ccd6df;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .profile-button {
+            background: #087f83;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 22px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .profile-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .profile-secondary {
+            background: #17324a;
+        }
+
+        .profile-danger {
+            background: #dc3545;
+        }
+
+        .profile-notice {
+            background: #fff8e8;
+            border-left: 4px solid #d88a19;
+            padding: 16px;
+            margin-top: 25px;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 700px) {
+
+            .profile-fields {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div id="sidebar"></div>
+
+    <main class="main-content">
+
+        <div class="topbar">
+            <span>Patient Management</span>
+        </div>
+
+        <h1>My Patient Profile</h1>
+
+        <p class="subtitle">
+            Register and manage your personal patient profile.
+        </p>
+
+        <div class="profile-container">
+
+            <!-- GOOGLE AUTHENTICATION -->
+
+            <section class="card">
+
+                <h2>Secure Patient Authentication</h2>
+
+                <p>
+                    Sign in with Google to access your profile.
+                </p>
+
+                <div class="profile-actions">
+
+                    <button
+                        id="sendOtp"
+                        class="profile-button"
+                        type="button"
+                        disabled>
+
+                        Sign in with Google
+
+                    </button>
+
+                    <button
+                        id="logoutButton"
+                        class="profile-button profile-secondary"
+                        type="button"
+                        hidden>
+
+                        Sign Out
+
+                    </button>
+
+                </div>
+
+                <p id="otpStatus" aria-live="polite">
+                    Loading authentication...
+                </p>
+
+            </section>
+
+
+            <!-- PATIENT PROFILE -->
+
+            <section
+                class="card"
+                id="profileSection"
+                hidden>
+
+                <h2 id="profileTitle">
+                    Patient Registration
+                </h2>
+
+                <p id="profileDescription">
+                    Create your personal patient profile.
+                </p>
+
+                <div class="profile-id">
+
+                    <span>Medical ID</span>
+
+                    <strong id="medicalId">
+                        Generated after registration
+                    </strong>
+
+                </div>
+
+                <form id="profileForm">
+
+                    <div class="profile-fields">
+
+                        <div>
+
+                            <label for="fullName">
+                                Full Name
+                            </label>
+
+                            <input
+                                id="fullName"
+                                type="text"
+                                maxlength="100"
+                                required>
+
+                        </div>
+
+                        <div>
+
+                            <label for="patientEmail">
+                                Google Email
+                            </label>
+
+                            <input
+                                id="patientEmail"
+                                type="email"
+                                readonly>
+
+                        </div>
+
+                        <div>
+
+                            <label for="patientAge">
+                                Age
+                            </label>
+
+                            <input
+                                id="patientAge"
+                                type="number"
+                                min="0"
+                                max="120"
+                                required>
+
+                        </div>
+
+                        <div>
+
+                            <label for="patientGender">
+                                Gender
+                            </label>
+
+                            <select
+                                id="patientGender"
+                                required>
+
+                                <option value="">
+                                    Select Gender
+                                </option>
+
+                                <option value="Male">
+                                    Male
+                                </option>
+
+                                <option value="Female">
+                                    Female
+                                </option>
+
+                                <option value="Other">
+                                    Other
+                                </option>
+
+                                <option value="Not disclosed">
+                                    Prefer not to say
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div>
+
+                            <label for="patientPhone">
+                                Phone Number (Optional)
+                            </label>
+
+                            <input
+                                id="patientPhone"
+                                type="tel"
+                                maxlength="20">
+
+                        </div>
+
+                    </div>
+
+                    <div class="profile-actions">
+
+                        <button
+                            id="saveProfile"
+                            class="profile-button"
+                            type="submit">
+
+                            Register Patient
+
+                        </button>
+
+                        <button
+                            id="editProfile"
+                            class="profile-button profile-secondary"
+                            type="button"
+                            hidden>
+
+                            Edit Profile
+
+                        </button>
+
+                        <button
+                            id="deleteProfile"
+                            class="profile-button profile-danger"
+                            type="button"
+                            hidden>
+
+                            Delete Profile
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <p id="profileStatus" aria-live="polite"></p>
+
+                <div class="profile-notice">
+
+                    <strong>Important:</strong>
+
+                    This is an academic healthcare project.
+                    Use demonstration details only.
+                    Your generated Medical ID is a project
+                    identifier, not an official hospital ID.
+
+                </div>
+
+            </section>
+
+            <p id="pageStatus" aria-live="polite"></p>
+
+        </div>
+
+        <footer>
+            ReAdmit Care | Patient-Centric Healthcare System
+        </footer>
+
+    </main>
+
+    <script type="module" src="script.js"></script>
+
+    <script type="module" src="profile.js"></script>
+
+</body>
+
+</html>

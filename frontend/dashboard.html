@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -18,6 +17,90 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 
+    <style>
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .assessment-edit-section {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f4f8fb;
+            border: 1px solid #dce5ed;
+            border-radius: 12px;
+        }
+
+        .assessment-edit-section h3 {
+            color: #17324a;
+            margin-bottom: 12px;
+        }
+
+        .assessment-edit-section p {
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .edit-fields-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .edit-field label {
+            display: block;
+            color: #17324a;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .edit-field input,
+        .edit-field select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccd7e0;
+            border-radius: 8px;
+            background: white;
+            color: #17324a;
+            box-sizing: border-box;
+        }
+
+        .edit-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        #assessmentEditStatus {
+            margin-top: 15px;
+            font-weight: 600;
+        }
+
+        .assessment-modal {
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-actions {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .profile-edit-link {
+            display: inline-block;
+            margin-top: 15px;
+        }
+
+    </style>
+
 </head>
 
 <body>
@@ -29,12 +112,24 @@
         <!-- LOADING SCREEN -->
 
         <div id="dashboardLoading" class="card">
+
             <p>Loading your personal dashboard...</p>
+
         </div>
 
         <div id="dashboardError"
              class="card error-text"
              hidden>
+
+            <p id="dashboardErrorMessage"></p>
+
+            <a href="profile.html"
+               class="dashboard-primary-button">
+
+                Open My Profile
+
+            </a>
+
         </div>
 
         <div id="dashboardContent" hidden>
@@ -47,7 +142,9 @@
 
                     <div class="profile-avatar"
                          id="profileAvatar">
+
                         <i class="fa-solid fa-user"></i>
+
                     </div>
 
                     <div>
@@ -183,15 +280,19 @@
                         <canvas id="riskHistoryChart"></canvas>
 
                         <p id="emptyChart" hidden>
+
                             Your risk history will appear
                             after your first assessment.
+
                         </p>
 
                     </div>
 
                     <small>
+
                         Estimated model probabilities,
                         not a measure of clinical recovery.
+
                     </small>
 
                 </div>
@@ -207,24 +308,34 @@
                     </div>
 
                     <h2 id="predictionRiskLevel">
+
                         No Assessment Yet
+
                     </h2>
 
                     <p id="latestPredictionText">
+
                         Complete your first assessment
                         to view your prediction.
+
                     </p>
 
                     <hr>
 
                     <p>
+
                         <strong>Model:</strong>
+
                         Tuned Random Forest
+
                     </p>
 
                     <p>
+
                         <strong>Prediction window:</strong>
+
                         Within 30 days
+
                     </p>
 
                     <a href="assessment.html"
@@ -233,6 +344,16 @@
                         <i class="fa-solid fa-plus"></i>
 
                         New Assessment
+
+                    </a>
+
+                    <a href="historical.html"
+                       class="dashboard-primary-button"
+                       style="margin-top: 10px;">
+
+                        <i class="fa-solid fa-magnifying-glass"></i>
+
+                        Historical Records
 
                     </a>
 
@@ -259,19 +380,27 @@
                     <select id="historyFilter">
 
                         <option value="All">
+
                             All Risk Levels
+
                         </option>
 
                         <option value="Low Risk">
+
                             Low Risk
+
                         </option>
 
                         <option value="Moderate Risk">
+
                             Moderate Risk
+
                         </option>
 
                         <option value="High Risk">
+
                             High Risk
+
                         </option>
 
                     </select>
@@ -325,8 +454,10 @@
                     <h3>No assessments found</h3>
 
                     <p>
+
                         Your saved assessment history
                         will appear here.
+
                     </p>
 
                 </div>
@@ -362,6 +493,14 @@
 
                             <p>
 
+                                <strong>Medical ID:</strong>
+
+                                <span id="profileMedicalId">--</span>
+
+                            </p>
+
+                            <p>
+
                                 <strong>Name:</strong>
 
                                 <span id="profileName">--</span>
@@ -373,6 +512,22 @@
                                 <strong>Email:</strong>
 
                                 <span id="profileEmail">--</span>
+
+                            </p>
+
+                            <p>
+
+                                <strong>Age:</strong>
+
+                                <span id="profileAge">--</span>
+
+                            </p>
+
+                            <p>
+
+                                <strong>Gender:</strong>
+
+                                <span id="profileGender">--</span>
 
                             </p>
 
@@ -404,6 +559,15 @@
 
                     </div>
 
+                    <a href="profile.html"
+                       class="dashboard-primary-button profile-edit-link">
+
+                        <i class="fa-solid fa-user-pen"></i>
+
+                        Manage My Profile
+
+                    </a>
+
                 </div>
 
 
@@ -424,6 +588,13 @@
                             Your personal assessment history
                             is restricted to your authenticated
                             Google account.
+
+                        </p>
+
+                        <p>
+
+                            Patient profiles and assessments
+                            are managed through MySQL.
 
                         </p>
 
@@ -451,6 +622,7 @@
                     <h2>Saved Assessment Details</h2>
 
                     <button id="closeModal"
+                            type="button"
                             aria-label="Close details">
 
                         <i class="fa-solid fa-xmark"></i>
@@ -461,9 +633,70 @@
 
                 <div id="savedAssessmentDetails"></div>
 
+
+                <!-- EDIT ASSESSMENT -->
+
+                <div id="assessmentEditSection"
+                     class="assessment-edit-section"
+                     hidden>
+
+                    <h3>Edit Assessment</h3>
+
+                    <p>
+
+                        Update the assessment details
+                        and recalculate the estimated
+                        readmission risk.
+
+                    </p>
+
+                    <form id="assessmentEditForm">
+
+                        <div id="assessmentEditFields"
+                             class="edit-fields-grid">
+
+                        </div>
+
+                        <div class="edit-actions">
+
+                            <button
+                                type="submit"
+                                id="saveAssessmentChanges"
+                                class="dashboard-primary-button">
+
+                                <i class="fa-solid fa-floppy-disk"></i>
+
+                                Save Changes & Recalculate
+
+                            </button>
+
+                            <button
+                                type="button"
+                                id="cancelAssessmentEdit"
+                                class="view-history-button">
+
+                                Cancel
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                    <p id="assessmentEditStatus"
+                       aria-live="polite">
+
+                    </p>
+
+                </div>
+
+
+                <!-- MODAL ACTIONS -->
+
                 <div class="modal-actions">
 
                     <button id="openSavedResult"
+                            type="button"
                             class="dashboard-primary-button">
 
                         <i class="fa-solid fa-eye"></i>
@@ -472,7 +705,18 @@
 
                     </button>
 
+                    <button id="editSavedAssessment"
+                            type="button"
+                            class="dashboard-primary-button">
+
+                        <i class="fa-solid fa-pen-to-square"></i>
+
+                        Edit Assessment
+
+                    </button>
+
                     <button id="deleteSavedAssessment"
+                            type="button"
                             class="dashboard-delete-button">
 
                         <i class="fa-solid fa-trash"></i>
@@ -482,6 +726,12 @@
                     </button>
 
                 </div>
+
+                <p id="assessmentActionStatus"
+                   aria-live="polite"
+                   style="margin-top: 15px;">
+
+                </p>
 
             </dialog>
 

@@ -42,7 +42,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 app = FastAPI(
     title="ReAdmit Care API",
     description="Hospital Readmission Prediction System",
-    version="2.0"
+    version="3.0"
 )
 
 logger = logging.getLogger(__name__)
@@ -850,6 +850,24 @@ def download_report(request: PredictionRequest):
 
 
 # ==========================================
+# ==========================================
+# PATIENT MANAGEMENT INTEGRATION
+# ==========================================
+
+from patient_service import create_patient_router
+
+app.include_router(
+    create_patient_router(verify_google_user)
+)
+# ==========================================
+# HISTORICAL PATIENT INTEGRATION
+# ==========================================
+
+from historical_routes import create_historical_router
+
+app.include_router(
+    create_historical_router(verify_google_user)
+)
 # FRONTEND HOSTING
 # ==========================================
 
@@ -864,4 +882,17 @@ app.mount(
         html=True
     ),
     name="frontend"
+)
+# ==========================================
+# MYSQL ASSESSMENT CRUD INTEGRATION
+# ==========================================
+
+from assessment_service import create_assessment_router
+
+app.include_router(
+    create_assessment_router(
+        verify_google_user,
+        PredictionRequest,
+        predict_readmission
+    )
 )

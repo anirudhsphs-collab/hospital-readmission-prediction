@@ -1,21 +1,34 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>ReAdmit Care | Stakeholder</title>
+
     <link rel="stylesheet" href="style.css">
+
 </head>
+
 <body>
 
 <div id="sidebar"></div>
 
 <main class="main-content">
 
+    <!-- TOP BAR -->
+
     <div class="topbar">
+
         <span>Project Stakeholder</span>
-        <span class="tag">Healthcare Professional</span>
+
+        <span class="tag">Patient-Centric Healthcare</span>
+
     </div>
 
     <h1>Our Stakeholder</h1>
@@ -24,86 +37,357 @@
         Understanding the intended users of our system.
     </p>
 
+    <!-- PRIMARY STAKEHOLDER -->
+
     <section class="card stakeholder-profile">
 
-        <div class="profile-icon">✚</div>
+        <div class="profile-icon">&#128100;</div>
 
         <div>
+
             <span class="eyebrow">PRIMARY STAKEHOLDER</span>
-            <h2>General Physician</h2>
-            <p>Patient Assessment and Healthcare Management</p>
+
+            <h2>Patient</h2>
+
+            <p>
+                Personal Health Information and
+                Hospital Readmission Risk Awareness
+            </p>
+
         </div>
 
     </section>
+
+    <!-- ROLE OF STAKEHOLDER -->
 
     <section class="card">
 
         <h2>Role of the Stakeholder</h2>
 
         <p>
-            A general physician evaluates patients, reviews medical
-            histories, assesses health conditions and participates
-            in treatment and discharge planning.
+            Patients are the primary stakeholders of
+            ReAdmit Care. The system is designed to help
+            patients understand estimated hospital
+            readmission risk and explore the medical
+            factors contributing to model predictions.
         </p>
 
         <p>
-            ReAdmit Care is designed as an academic prototype
-            to present estimated readmission risk and model
-            explanations in an accessible format.
+            Patients can sign in using their Google
+            accounts, complete assessments, review
+            prediction results, access saved assessment
+            history and download academic reports.
+        </p>
+
+        <p>
+            Planned patient registration and Medical ID
+            functionality will support authorized access
+            to linked medical records and personal
+            information management.
+        </p>
+
+        <p>
+            ReAdmit Care is an academic prototype
+            intended to improve the accessibility
+            and presentation of machine learning results.
         </p>
 
     </section>
+
+    <!-- SECONDARY STAKEHOLDER -->
+
+    <section class="card">
+
+        <span class="eyebrow">SECONDARY STAKEHOLDER</span>
+
+        <h2>Healthcare Professionals</h2>
+
+        <p>
+            Healthcare professionals remain secondary
+            stakeholders who may help patients understand
+            assessment results and provide appropriate
+            professional medical guidance.
+        </p>
+
+        <p>
+            The system does not replace clinical evaluation,
+            diagnosis or professional medical judgment.
+        </p>
+
+    </section>
+
+    <!-- STAKEHOLDER REQUIREMENTS -->
 
     <h2>Stakeholder Requirements</h2>
 
     <div class="card-grid">
 
         <div class="card">
-            <h3>01. Simplified Data Entry</h3>
-            <p>Reduce the complexity of entering patient information.</p>
+
+            <h3>01. Secure Account Access</h3>
+
+            <p>
+                Allow patients to access their personal
+                assessments through Google authentication.
+            </p>
+
         </div>
 
         <div class="card">
-            <h3>02. Risk Visualization</h3>
-            <p>Present estimated readmission probability clearly.</p>
+
+            <h3>02. Simplified Data Entry</h3>
+
+            <p>
+                Reduce the complexity of entering
+                medical information through an accessible
+                patient assessment interface.
+            </p>
+
         </div>
 
         <div class="card">
-            <h3>03. Explainability</h3>
-            <p>Display the factors contributing to model predictions.</p>
+
+            <h3>03. Medical ID Integration</h3>
+
+            <p>
+                Planned access to linked medical records
+                using a unique Medical ID and verified
+                record ownership.
+            </p>
+
         </div>
 
         <div class="card">
-            <h3>04. Report Generation</h3>
-            <p>Provide downloadable academic assessment reports.</p>
+
+            <h3>04. Risk Visualization</h3>
+
+            <p>
+                Present estimated readmission probability
+                and illustrative risk classifications
+                in an understandable format.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>05. Explainable Predictions</h3>
+
+            <p>
+                Display the medical features contributing
+                to model predictions through SHAP explanations.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>06. Report Generation</h3>
+
+            <p>
+                Provide downloadable academic assessment
+                reports containing prediction results
+                and relevant medical information.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>07. Personal Assessment History</h3>
+
+            <p>
+                Allow patients to review their previously
+                saved assessments and prediction results.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <h3>08. Patient Record Management</h3>
+
+            <p>
+                Planned support for creating, reading,
+                updating and deleting eligible personal
+                records through CRUD operations.
+            </p>
+
         </div>
 
     </div>
+
+    <!-- CRUD REQUIREMENTS -->
+
+    <h2>Patient Record Management Requirements</h2>
+
+    <p class="subtitle">
+        Planned database operations for patient profiles
+        and personal assessment records.
+    </p>
+
+    <div class="card-grid">
+
+        <div class="card">
+
+            <span class="tag">CREATE</span>
+
+            <h3>Patient Registration</h3>
+
+            <p>
+                Create new patient profiles, generate
+                unique Medical IDs and save new assessments.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <span class="tag">READ</span>
+
+            <h3>Medical Record Access</h3>
+
+            <p>
+                Retrieve authorized medical information
+                and view personal assessment results.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <span class="tag">UPDATE</span>
+
+            <h3>Update Personal Information</h3>
+
+            <p>
+                Modify eligible personal profile details
+                and newly created assessment records.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <span class="tag">DELETE</span>
+
+            <h3>Delete Personal Records</h3>
+
+            <p>
+                Remove eligible personal records and
+                assessments after confirmation, without
+                modifying the original research dataset.
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- EXPECTED BENEFITS -->
 
     <section class="card">
 
         <h2>Expected Benefits</h2>
 
         <ul class="benefit-list">
-            <li>Accessible patient risk assessment interface</li>
-            <li>Reduced complexity of model input entry</li>
-            <li>Improved understanding of model predictions</li>
-            <li>Structured presentation of assessment results</li>
+
+            <li>
+                Accessible patient-focused healthcare interface
+            </li>
+
+            <li>
+                Improved understanding of estimated
+                hospital readmission risk
+            </li>
+
+            <li>
+                Simplified presentation of medical information
+            </li>
+
+            <li>
+                Better understanding of machine learning predictions
+            </li>
+
+            <li>
+                Convenient access to personal assessment history
+            </li>
+
+            <li>
+                Structured management of eligible patient records
+            </li>
+
+            <li>
+                Downloadable academic assessment reports
+            </li>
+
         </ul>
 
         <div class="notice">
-            These are proposed benefits of the academic prototype,
-            not clinically demonstrated outcomes or confirmed
-            stakeholder interview findings.
+
+            These are proposed benefits of the academic
+            prototype, not clinically demonstrated outcomes
+            or confirmed stakeholder interview findings.
+
+            Medical ID integration and full CRUD functionality
+            are currently under development.
+
         </div>
 
     </section>
 
-    <footer>ReAdmit Care | General Physician Stakeholder</footer>
+    <!-- PRIVACY AND SECURITY -->
+
+    <section class="card">
+
+        <h2>Patient Privacy and Security</h2>
+
+        <p>
+            Personal assessment information should only
+            be accessible to its authorized account owner.
+        </p>
+
+        <p>
+            Google authentication verifies account access,
+            not patient identity. A Medical ID alone must
+            not grant access to another patient's records.
+        </p>
+
+        <p>
+            The original historical research dataset
+            will remain unchanged. Newly created
+            demonstration profiles and assessments will
+            be managed separately.
+        </p>
+
+        <div class="notice">
+
+            <strong>Academic Use Only</strong>
+
+            <p>
+                ReAdmit Care is not a clinically validated
+                medical system. Use fictional patient
+                information only. Predictions must not
+                replace professional medical advice,
+                diagnosis or treatment.
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        ReAdmit Care | Patient-Centric Healthcare |
+        Academic Machine Learning Project
+
+    </footer>
 
 </main>
 
 <script src="script.js" type="module"></script>
 
 </body>
+
 </html>

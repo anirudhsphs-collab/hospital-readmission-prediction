@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>ReAdmit Care | Historical Records</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        .historical-card {
+            background: white;
+            border: 1px solid #dce5ed;
+            border-radius: 14px;
+            padding: 25px;
+            margin-bottom: 24px;
+            color: #17324a;
+        }
+
+        .historical-card h2 {
+            margin-bottom: 12px;
+            color: #17324a;
+        }
+
+        .historical-card p {
+            line-height: 1.7;
+        }
+
+        .historical-field {
+            margin: 20px 0;
+        }
+
+        .historical-field label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .historical-field input,
+        .historical-field select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccd7e0;
+            border-radius: 8px;
+            background: white;
+            color: #17324a;
+            box-sizing: border-box;
+        }
+
+        .historical-button {
+            background: #087f83;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 13px 22px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 5px 0;
+        }
+
+        .historical-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .historical-secondary {
+            background: #17324a;
+        }
+
+        .historical-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .historical-stat {
+            padding: 18px;
+            border-radius: 10px;
+            background: #f1f6fa;
+        }
+
+        .historical-stat small {
+            display: block;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .historical-risk {
+            text-align: center;
+            padding: 25px;
+        }
+
+        .historical-gauge {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            margin: 20px auto;
+            display: grid;
+            place-items: center;
+            background: #e2e8f0;
+        }
+
+        .historical-gauge-inner {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: white;
+            display: grid;
+            place-content: center;
+        }
+
+        #historicalProbability {
+            font-size: 34px;
+            font-weight: 800;
+        }
+
+        .historical-notice {
+            background: #fff8e7;
+            color: #805b16;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        #historicalStatus {
+            margin-top: 15px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="sidebar"></div>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Historical Medical Records</h1>
+
+                <p>
+                    Check readmission risk using
+                    authorized historical records.
+                </p>
+            </div>
+        </header>
+
+        <!-- GOOGLE AUTHENTICATION -->
+
+        <section class="historical-card">
+
+            <h2>Patient Authentication</h2>
+
+            <p>
+                Sign in with your Google account
+                to access your authorized records.
+            </p>
+
+            <button
+                id="sendOtp"
+                class="historical-button"
+                type="button">
+
+                Sign in with Google
+
+            </button>
+
+            <button
+                id="logoutButton"
+                class="historical-button historical-secondary"
+                type="button">
+
+                Sign Out
+
+            </button>
+
+            <p id="otpStatus" aria-live="polite">
+                Checking authentication...
+            </p>
+
+        </section>
+
+        <!-- MEDICAL ID SEARCH -->
+
+        <section
+            id="historicalSearchSection"
+            class="historical-card"
+            hidden>
+
+            <h2>Find My Medical Records</h2>
+
+            <p>
+                Enter the historical Medical ID
+                linked to your account.
+            </p>
+
+            <form id="historicalSearchForm">
+
+                <div class="historical-field">
+
+                    <label for="historicalMedicalId">
+                        Medical ID
+                    </label>
+
+                    <input
+                        id="historicalMedicalId"
+                        type="text"
+                        inputmode="numeric"
+                        pattern="[0-9]+"
+                        maxlength="30"
+                        placeholder="Enter your Medical ID"
+                        autocomplete="off"
+                        required>
+
+                </div>
+
+                <button
+                    id="historicalSearchButton"
+                    class="historical-button"
+                    type="submit">
+
+                    Search Medical Records
+
+                </button>
+
+            </form>
+
+            <p id="historicalStatus"
+               aria-live="polite"></p>
+
+        </section>
+
+        <!-- ENCOUNTER SELECTION -->
+
+        <section
+            id="historicalEncounterSection"
+            class="historical-card"
+            hidden>
+
+            <h2>Hospital Encounters</h2>
+
+            <div class="historical-grid">
+
+                <div class="historical-stat">
+                    <small>Medical ID</small>
+                    <strong id="displayMedicalId"></strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Total Encounters</small>
+                    <strong id="totalEncounters"></strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Data Source</small>
+                    <strong>MySQL Dataset</strong>
+                </div>
+
+            </div>
+
+            <div class="historical-field">
+
+                <label for="historicalEncounter">
+                    Select Hospital Encounter
+                </label>
+
+                <select id="historicalEncounter"></select>
+
+            </div>
+
+            <button
+                id="historicalPredictButton"
+                class="historical-button"
+                type="button">
+
+                Predict Readmission Risk
+
+            </button>
+
+        </section>
+
+        <!-- PREDICTION RESULT -->
+
+        <section
+            id="historicalResultSection"
+            class="historical-card"
+            hidden>
+
+            <h2>Historical Prediction Result</h2>
+
+            <div class="historical-risk">
+
+                <div
+                    id="historicalGauge"
+                    class="historical-gauge">
+
+                    <div class="historical-gauge-inner">
+
+                        <strong
+                            id="historicalProbability">
+                        </strong>
+
+                        <small>Estimated Risk</small>
+
+                    </div>
+
+                </div>
+
+                <h2 id="historicalRiskLevel"></h2>
+
+                <p id="historicalPredictionText"></p>
+
+            </div>
+
+            <div class="historical-grid">
+
+                <div class="historical-stat">
+                    <small>Encounter ID</small>
+                    <strong id="resultEncounter"></strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Age Group</small>
+                    <strong id="resultAge"></strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Gender</small>
+                    <strong id="resultGender"></strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Hospital Stay</small>
+                    <strong id="resultStay"></strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Machine Learning Model</small>
+                    <strong>Tuned Random Forest</strong>
+                </div>
+
+                <div class="historical-stat">
+                    <small>Input Method</small>
+                    <strong>Automatic Dataset Retrieval</strong>
+                </div>
+
+            </div>
+
+            <div class="historical-notice">
+                Historical research prediction for academic
+                demonstration only. This is not a current
+                clinical risk assessment or medical advice.
+            </div>
+
+        </section>
+
+        <footer>
+            <p>
+                ReAdmit Care |
+                Hospital Readmission Prediction System
+            </p>
+
+            <small>Academic Machine Learning Project</small>
+        </footer>
+
+    </main>
+
+    <script src="script.js"></script>
+
+    <script type="module" src="historical.js"></script>
+
+</body>
+</html>
