@@ -1,3 +1,4 @@
+
 import os
 import logging
 
@@ -94,6 +95,7 @@ def verify_google_user(
         )
 
     try:
+
         decoded_token = id_token.verify_firebase_token(
             credentials.credentials,
             google_requests.Request(),
@@ -114,12 +116,14 @@ def verify_google_user(
             raise ValueError("Invalid user identity")
 
     except ValueError:
+
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired authentication token."
         )
 
     except Exception:
+
         logger.exception("Token verification failed")
 
         raise HTTPException(
@@ -132,12 +136,14 @@ def verify_google_user(
     ).get("sign_in_provider")
 
     if provider != "google.com":
+
         raise HTTPException(
             status_code=403,
             detail="Google Sign-In required."
         )
 
     if decoded_token.get("email_verified") is not True:
+
         raise HTTPException(
             status_code=403,
             detail="Verified email required."
@@ -299,6 +305,7 @@ def predict_readmission(request: PredictionRequest):
             ),
 
             "model": "Tuned Random Forest"
+
         }
 
     except Exception:
@@ -535,6 +542,7 @@ def risk_dashboard(request: PredictionRequest):
             "Risk categories are illustrative and "
             "are not clinically validated."
         )
+
     }
 
 
@@ -630,6 +638,7 @@ def download_report(request: PredictionRequest):
         ["Readmission Probability", f"{probability}%"],
 
         ["Illustrative Risk Level", risk_level]
+
     ]
 
     summary_table = Table(
@@ -690,6 +699,7 @@ def download_report(request: PredictionRequest):
                 (-1, -1),
                 10
             )
+
         ])
     )
 
@@ -727,6 +737,7 @@ def download_report(request: PredictionRequest):
                 escape(str(value)),
                 styles["BodyText"]
             )
+
         ])
 
     feature_table = Table(
@@ -798,6 +809,7 @@ def download_report(request: PredictionRequest):
                 (-1, -1),
                 7
             )
+
         ])
     )
 
@@ -845,11 +857,11 @@ def download_report(request: PredictionRequest):
                 'attachment; filename="ReAdmit_Care_Report.pdf"',
 
             "Cache-Control": "no-store"
+
         }
     )
 
 
-# ==========================================
 # ==========================================
 # PATIENT MANAGEMENT INTEGRATION
 # ==========================================
@@ -857,8 +869,12 @@ def download_report(request: PredictionRequest):
 from patient_service import create_patient_router
 
 app.include_router(
-    create_patient_router(verify_google_user)
+    create_patient_router(
+        verify_google_user
+    )
 )
+
+
 # ==========================================
 # HISTORICAL PATIENT INTEGRATION
 # ==========================================
@@ -866,25 +882,15 @@ app.include_router(
 from historical_routes import create_historical_router
 
 app.include_router(
-    create_historical_router(verify_google_user)
-)
-# FRONTEND HOSTING
-# ==========================================
-
-FRONTEND_DIR = (
-    Path(__file__).resolve().parent / "frontend"
+    create_historical_router(
+        verify_google_user
+    )
 )
 
-app.mount(
-    "/",
-    StaticFiles(
-        directory=str(FRONTEND_DIR),
-        html=True
-    ),
-    name="frontend"
-)
+
 # ==========================================
 # MYSQL ASSESSMENT CRUD INTEGRATION
+# CORRECTED: REGISTER BEFORE FRONTEND MOUNT
 # ==========================================
 
 from assessment_service import create_assessment_router
@@ -895,4 +901,24 @@ app.include_router(
         PredictionRequest,
         predict_readmission
     )
+)
+
+
+# ==========================================
+# FRONTEND HOSTING
+# IMPORTANT: ALWAYS KEEP THIS SECTION LAST
+# ==========================================
+
+FRONTEND_DIR = (
+    Path(__file__).resolve().parent
+    / "frontend"
+)
+
+app.mount(
+    "/",
+    StaticFiles(
+        directory=str(FRONTEND_DIR),
+        html=True
+    ),
+    name="frontend"
 )
