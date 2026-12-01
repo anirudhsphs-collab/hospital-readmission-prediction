@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -63,6 +64,10 @@
             cursor: pointer;
             font-weight: 600;
             margin: 5px 0;
+        }
+
+        .historical-button:hover {
+            background: #06696d;
         }
 
         .historical-button:disabled {
@@ -132,7 +137,45 @@
             line-height: 1.6;
         }
 
-        #historicalStatus {
+        .historical-info {
+            background: #eaf7f6;
+            border: 1px solid #c7e5e3;
+            color: #087f83;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 15px;
+            line-height: 1.7;
+        }
+
+        .demo-id-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .demo-id-button {
+            background: #eaf7f6;
+            color: #087f83;
+            border: 1px solid #b7dcd9;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .demo-id-button:hover {
+            background: #087f83;
+            color: white;
+        }
+
+        .demo-id-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #historicalStatus,
+        #predictionStatus {
             margin-top: 15px;
             font-weight: 600;
         }
@@ -150,44 +193,54 @@
                 <h1>Historical Medical Records</h1>
 
                 <p>
-                    Check readmission risk using
-                    authorized historical records.
+                    Predict hospital readmission risk
+                    using the original research dataset.
                 </p>
             </div>
         </header>
 
-        <!-- GOOGLE AUTHENTICATION -->
+        <!-- DATASET INFORMATION -->
 
         <section class="historical-card">
 
-            <h2>Patient Authentication</h2>
+            <h2>Historical Dataset Information</h2>
 
             <p>
-                Sign in with your Google account
-                to access your authorized records.
+                Explore selected deidentified patient
+                records from the Diabetes 130-US
+                Hospitals research dataset.
             </p>
 
-            <button
-                id="sendOtp"
-                class="historical-button"
-                type="button">
+            <div class="historical-grid">
 
-                Sign in with Google
+                <div class="historical-stat">
+                    <small>Original Hospital Encounters</small>
+                    <strong>101,766</strong>
+                </div>
 
-            </button>
+                <div class="historical-stat">
+                    <small>Original Unique Patients</small>
+                    <strong>71,518</strong>
+                </div>
 
-            <button
-                id="logoutButton"
-                class="historical-button historical-secondary"
-                type="button">
+                <div class="historical-stat">
+                    <small>Model Input Features</small>
+                    <strong>47</strong>
+                </div>
 
-                Sign Out
+                <div class="historical-stat">
+                    <small>Prediction Model</small>
+                    <strong>Random Forest</strong>
+                </div>
 
-            </button>
+            </div>
 
-            <p id="otpStatus" aria-live="polite">
-                Checking authentication...
-            </p>
+            <div class="historical-info">
+                Academic demonstration mode.
+                No Google sign-in or manual account
+                linking is required for the selected
+                demonstration records.
+            </div>
 
         </section>
 
@@ -195,14 +248,22 @@
 
         <section
             id="historicalSearchSection"
-            class="historical-card"
-            hidden>
+            class="historical-card">
 
-            <h2>Find My Medical Records</h2>
+            <h2>Find Historical Medical Records</h2>
 
             <p>
-                Enter the historical Medical ID
-                linked to your account.
+                Enter an available demonstration Medical ID
+                or select one from the options below.
+            </p>
+
+            <div class="demo-id-list"
+                 id="demoMedicalIds">
+            </div>
+
+            <p id="demoListStatus"
+               aria-live="polite">
+                Loading demonstration Medical IDs...
             </p>
 
             <form id="historicalSearchForm">
@@ -210,7 +271,7 @@
                 <div class="historical-field">
 
                     <label for="historicalMedicalId">
-                        Medical ID
+                        Historical Medical ID
                     </label>
 
                     <input
@@ -219,7 +280,7 @@
                         inputmode="numeric"
                         pattern="[0-9]+"
                         maxlength="30"
-                        placeholder="Enter your Medical ID"
+                        placeholder="Example: 88785891"
                         autocomplete="off"
                         required>
 
@@ -250,6 +311,12 @@
 
             <h2>Hospital Encounters</h2>
 
+            <p>
+                Select a hospital encounter to
+                automatically retrieve its medical
+                features and calculate readmission risk.
+            </p>
+
             <div class="historical-grid">
 
                 <div class="historical-stat">
@@ -264,7 +331,7 @@
 
                 <div class="historical-stat">
                     <small>Data Source</small>
-                    <strong>MySQL Dataset</strong>
+                    <strong>TiDB Cloud Dataset</strong>
                 </div>
 
             </div>
@@ -287,6 +354,9 @@
                 Predict Readmission Risk
 
             </button>
+
+            <p id="predictionStatus"
+               aria-live="polite"></p>
 
         </section>
 
@@ -326,6 +396,11 @@
             <div class="historical-grid">
 
                 <div class="historical-stat">
+                    <small>Medical ID</small>
+                    <strong id="resultMedicalId"></strong>
+                </div>
+
+                <div class="historical-stat">
                     <small>Encounter ID</small>
                     <strong id="resultEncounter"></strong>
                 </div>
@@ -347,7 +422,7 @@
 
                 <div class="historical-stat">
                     <small>Machine Learning Model</small>
-                    <strong>Tuned Random Forest</strong>
+                    <strong id="resultModel"></strong>
                 </div>
 
                 <div class="historical-stat">
@@ -355,13 +430,37 @@
                     <strong>Automatic Dataset Retrieval</strong>
                 </div>
 
+                <div class="historical-stat">
+                    <small>Prediction Target</small>
+                    <strong>Readmission Within 30 Days</strong>
+                </div>
+
+            </div>
+
+            <div class="historical-notice"
+                 id="resultDisclaimer">
+
+                Historical research prediction for
+                academic demonstration only.
+
             </div>
 
             <div class="historical-notice">
-                Historical research prediction for academic
-                demonstration only. This is not a current
-                clinical risk assessment or medical advice.
+                Risk categories are application-defined
+                thresholds, not clinically validated
+                thresholds. Historical predictions are
+                not current medical assessments or
+                independent model validation.
             </div>
+
+            <button
+                id="searchAnotherPatient"
+                class="historical-button historical-secondary"
+                type="button">
+
+                Search Another Patient
+
+            </button>
 
         </section>
 

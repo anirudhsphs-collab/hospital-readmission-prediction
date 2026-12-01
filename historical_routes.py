@@ -1,5 +1,5 @@
+
 import logging
-import mysql.connector
 
 from fastapi import APIRouter, Depends, HTTPException
 from patient_service import database_session
@@ -7,6 +7,25 @@ from historical_service import predict_historical_record
 
 
 logger = logging.getLogger(__name__)
+
+
+# Approved historical research demonstration patients
+
+DEMO_MEDICAL_IDS = {
+    "88785891",
+    "43140906",
+    "23199021",
+    "88227540",
+    "1660293",
+    "84428613"
+}
+
+
+DISCLAIMER = (
+    "Historical research prediction for academic "
+    "demonstration only. Not a current clinical "
+    "risk assessment."
+)
 
 
 def create_historical_router(verify_google_user):
@@ -17,7 +36,117 @@ def create_historical_router(verify_google_user):
     )
 
     # ======================================
-    # SEARCH PATIENT BY MEDICAL ID
+    # VALIDATE DEMO MEDICAL ID
+    # ======================================
+
+    def validate_demo_id(medical_id):
+
+        if medical_id not in DEMO_MEDICAL_IDS:
+
+            raise HTTPException(
+                status_code=404,
+                detail=(
+                    "This Medical ID is not available "
+                    "for academic demonstration."
+                )
+            )
+
+    # ======================================
+    # AVAILABLE DEMO PATIENTS
+    # ======================================
+
+    @router.get("/demo/patients")
+    def get_demo_patients():
+
+        return {
+            "medical_ids": sorted(DEMO_MEDICAL_IDS),
+            "data_type": "Academic research demonstration",
+            "disclaimer": DISCLAIMER
+        }
+
+    # ======================================
+    # SEARCH DEMO PATIENT BY MEDICAL ID
+    # ======================================
+
+    @router.get("/demo/patients/{medical_id}")
+    def search_demo_patient(medical_id: str):
+
+        validate_demo_id(medical_id)
+
+        with database_session() as cursor:
+
+            cursor.execute("""
+                SELECT
+                    encounter_id,
+                    patient_nbr AS medical_id,
+                    age,
+                    gender,
+                    time_in_hospital
+                FROM historical_records
+                WHERE patient_nbr = %s
+                ORDER BY CAST(encounter_id AS UNSIGNED)
+            """, (medical_id,))
+
+            records = cursor.fetchall()
+
+        if not records:
+
+            raise HTTPException(
+                status_code=404,
+                detail="No historical records found."
+            )
+
+        return {
+            "medical_id": medical_id,
+            "total_encounters": len(records),
+            "encounters": records,
+            "data_type": "Historical research demonstration",
+            "disclaimer": DISCLAIMER
+        }
+
+    # ======================================
+    # DEMO HISTORICAL PREDICTION
+    # ======================================
+
+    @router.post(
+        "/demo/predict/{medical_id}/{encounter_id}"
+    )
+    def demo_historical_prediction(
+        medical_id: str,
+        encounter_id: str
+    ):
+
+        validate_demo_id(medical_id)
+
+        with database_session() as cursor:
+
+            cursor.execute("""
+                SELECT *
+                FROM historical_records
+                WHERE patient_nbr = %s
+                    AND encounter_id = %s
+            """, (
+                medical_id,
+                encounter_id
+            ))
+
+            record = cursor.fetchone()
+
+        if not record:
+
+            raise HTTPException(
+                status_code=404,
+                detail="Historical encounter not found."
+            )
+
+        return build_prediction_response(
+            medical_id,
+            encounter_id,
+            record
+        )
+
+    # ======================================
+    # PROTECTED PATIENT SEARCH
     # ======================================
 
     @router.get("/patients/{medical_id}")
@@ -38,6 +167,9 @@ def create_historical_router(verify_google_user):
                 FROM historical_records h
                 INNER JOIN historical_patient_links l
                     ON h.patient_nbr = l.patient_nbr
+                INNER JOIN patients p
+                    ON BINARY p.firebase_uid =
+                       BINARY l.firebase_uid
                 WHERE BINARY l.firebase_uid = %s
                     AND h.patient_nbr = %s
                 ORDER BY CAST(h.encounter_id AS UNSIGNED)
@@ -59,12 +191,12 @@ def create_historical_router(verify_google_user):
             "medical_id": medical_id,
             "total_encounters": len(records),
             "encounters": records,
-            "data_type": "Historical research demonstration"
+            "data_type": "Historical research demonstration",
+            "disclaimer": DISCLAIMER
         }
 
-
     # ======================================
-    # AUTOMATIC HISTORICAL PREDICTION
+    # PROTECTED HISTORICAL PREDICTION
     # ======================================
 
     @router.post("/predict/{medical_id}/{encounter_id}")
@@ -81,6 +213,9 @@ def create_historical_router(verify_google_user):
                 FROM historical_records h
                 INNER JOIN historical_patient_links l
                     ON h.patient_nbr = l.patient_nbr
+                INNER JOIN patients p
+                    ON BINARY p.firebase_uid =
+                       BINARY l.firebase_uid
                 WHERE BINARY l.firebase_uid = %s
                     AND h.patient_nbr = %s
                     AND h.encounter_id = %s
@@ -99,6 +234,22 @@ def create_historical_router(verify_google_user):
                 detail="No authorized historical encounter found."
             )
 
+        return build_prediction_response(
+            medical_id,
+            encounter_id,
+            record
+        )
+
+    # ======================================
+    # COMMON PREDICTION RESPONSE
+    # ======================================
+
+    def build_prediction_response(
+        medical_id,
+        encounter_id,
+        record
+    ):
+
         try:
 
             result = predict_historical_record(record)
@@ -110,11 +261,7 @@ def create_historical_router(verify_google_user):
                 "gender": record["gender"],
                 "time_in_hospital": record["time_in_hospital"],
                 **result,
-                "disclaimer": (
-                    "Historical research prediction for academic "
-                    "demonstration only. Not a current clinical "
-                    "risk assessment."
-                )
+                "disclaimer": DISCLAIMER
             }
 
         except Exception:
@@ -125,8 +272,10 @@ def create_historical_router(verify_google_user):
 
             raise HTTPException(
                 status_code=500,
-                detail="Unable to calculate historical prediction."
+                detail=(
+                    "Unable to calculate "
+                    "historical prediction."
+                )
             )
-
 
     return router

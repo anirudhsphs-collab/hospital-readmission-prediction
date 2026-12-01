@@ -1,14 +1,3 @@
-import {
-    auth,
-    initializeOTP,
-    getCurrentUser,
-    getVerifiedToken
-} from "./auth.js";
-
-import {
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
 
 const API = window.location.port === "5500"
     ? "http://127.0.0.1:8001"
@@ -17,12 +6,11 @@ const API = window.location.port === "5500"
 const $ = id => document.getElementById(id);
 
 let selectedMedicalId = null;
-let sessionVersion = 0;
 let busy = false;
 
 
 // ==========================================
-// STATUS MESSAGE
+// STATUS MESSAGES
 // ==========================================
 
 function showStatus(message, error = false) {
@@ -30,6 +18,16 @@ function showStatus(message, error = false) {
     $("historicalStatus").textContent = message;
 
     $("historicalStatus").style.color = error
+        ? "#dc3545"
+        : "#087f83";
+}
+
+
+function showPredictionStatus(message, error = false) {
+
+    $("predictionStatus").textContent = message;
+
+    $("predictionStatus").style.color = error
         ? "#dc3545"
         : "#087f83";
 }
@@ -55,15 +53,23 @@ function clearRecords() {
         "historicalProbability",
         "historicalRiskLevel",
         "historicalPredictionText",
+        "resultMedicalId",
         "resultEncounter",
         "resultAge",
         "resultGender",
-        "resultStay"
+        "resultStay",
+        "resultModel",
+        "resultDisclaimer"
     ].forEach(id => {
 
         $(id).textContent = "";
 
     });
+
+    $("historicalGauge").style.background =
+        "#e2e8f0";
+
+    showPredictionStatus("");
 }
 
 
@@ -82,214 +88,301 @@ function setBusy(value) {
     $("historicalEncounter").disabled = value;
 
     $("historicalPredictButton").disabled =
-        value || !selectedMedicalId;
+        value ||
+        !selectedMedicalId ||
+        !$("historicalEncounter").value;
+
+    $("searchAnotherPatient").disabled = value;
+
+    document.querySelectorAll(".demo-id-button")
+        .forEach(button => {
+
+            button.disabled = value;
+
+        });
 }
 
 
 // ==========================================
-// AUTHENTICATED API REQUEST
+// ACADEMIC DEMO API REQUEST
 // ==========================================
 
 async function apiRequest(endpoint, method = "GET") {
 
-    const user = await getCurrentUser();
+    const controller = new AbortController();
 
-    if (!user) {
+    const timeout = setTimeout(() => {
 
-        throw new Error("Please sign in with Google.");
+        controller.abort();
 
-    }
+    }, 120000);
 
-    const ownerUid = user.uid;
+    try {
 
-    const version = sessionVersion;
+        const response = await fetch(
+            `${API}${endpoint}`,
+            {
+                method,
+                cache: "no-store",
+                signal: controller.signal,
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
 
-    const token = await getVerifiedToken();
+        const data = await response.json()
+            .catch(() => null);
 
-    if (
-        version !== sessionVersion ||
-        auth.currentUser?.uid !== ownerUid
-    ) {
+        if (!response.ok) {
 
-        throw new Error("Authentication session changed.");
+            throw new Error(
 
-    }
+                typeof data?.detail === "string"
+                    ? data.detail
+                    : `Request failed (${response.status})`
 
-    const response = await fetch(`${API}${endpoint}`, {
-
-        method,
-
-        cache: "no-store",
-
-        headers: {
-
-            "Authorization": `Bearer ${token}`
+            );
 
         }
 
-    });
+        if (!data) {
 
-    const data = await response.json().catch(() => ({}));
+            throw new Error(
+                "Invalid response from the server."
+            );
 
-    if (
-        version !== sessionVersion ||
-        auth.currentUser?.uid !== ownerUid
-    ) {
+        }
 
-        throw new Error("Authentication session changed.");
+        return data;
+
+    } catch (error) {
+
+        if (error.name === "AbortError") {
+
+            throw new Error(
+                "The server took too long to respond. " +
+                "Please try again."
+            );
+
+        }
+
+        throw error;
+
+    } finally {
+
+        clearTimeout(timeout);
 
     }
-
-    if (!response.ok) {
-
-        throw new Error(
-
-            typeof data.detail === "string"
-                ? data.detail
-                : `Request failed (${response.status})`
-
-        );
-
-    }
-
-    return data;
 }
 
 
 // ==========================================
-// GOOGLE AUTHENTICATION
+// LOAD AVAILABLE DEMO MEDICAL IDS
 // ==========================================
 
-initializeOTP();
+async function loadDemoPatients() {
 
-onAuthStateChanged(auth, async () => {
+    const container = $("demoMedicalIds");
 
-    const version = ++sessionVersion;
-
-    clearRecords();
-
-    setBusy(false);
-
-    $("historicalMedicalId").value = "";
-
-    $("historicalSearchSection").hidden = true;
-
-    showStatus("");
+    const status = $("demoListStatus");
 
     try {
 
-        const user = await getCurrentUser();
+        const data = await apiRequest(
+            "/historical/demo/patients"
+        );
 
-        if (version !== sessionVersion) return;
+        if (!Array.isArray(data.medical_ids)) {
 
-        $("historicalSearchSection").hidden = !user;
+            throw new Error(
+                "Invalid demonstration patient list."
+            );
 
-    } catch {
+        }
 
-        if (version !== sessionVersion) return;
+        container.replaceChildren();
 
-        $("historicalSearchSection").hidden = true;
+        data.medical_ids.forEach(medicalId => {
+
+            const button =
+                document.createElement("button");
+
+            button.type = "button";
+
+            button.className = "demo-id-button";
+
+            button.textContent = medicalId;
+
+            button.disabled = busy;
+
+            button.addEventListener("click", () => {
+
+                if (busy) return;
+
+                clearRecords();
+
+                $("historicalMedicalId").value =
+                    medicalId;
+
+                showStatus("");
+
+                searchPatient();
+
+            });
+
+            container.appendChild(button);
+
+        });
+
+        status.textContent =
+            `${data.medical_ids.length} demonstration ` +
+            `Medical IDs available.`;
+
+        status.style.color = "#087f83";
+
+    } catch (error) {
+
+        status.textContent =
+            "Unable to load demonstration IDs: " +
+            error.message;
+
+        status.style.color = "#dc3545";
 
     }
-
-});
+}
 
 
 // ==========================================
-// SEARCH MEDICAL ID
+// SEARCH HISTORICAL MEDICAL ID
+// ==========================================
+
+async function searchPatient() {
+
+    if (busy) return;
+
+    clearRecords();
+
+    const medicalId =
+        $("historicalMedicalId").value.trim();
+
+    if (!/^[0-9]{1,30}$/.test(medicalId)) {
+
+        showStatus(
+            "Enter a valid historical Medical ID.",
+            true
+        );
+
+        setBusy(false);
+
+        return;
+
+    }
+
+    setBusy(true);
+
+    showStatus(
+        "Searching historical cloud database..."
+    );
+
+    try {
+
+        const data = await apiRequest(
+
+            `/historical/demo/patients/` +
+            encodeURIComponent(medicalId)
+
+        );
+
+        if (
+            String(data.medical_id) !== medicalId ||
+            !Array.isArray(data.encounters) ||
+            data.encounters.length === 0
+        ) {
+
+            throw new Error(
+                "No valid hospital encounters found."
+            );
+
+        }
+
+        selectedMedicalId = String(data.medical_id);
+
+        $("displayMedicalId").textContent =
+            data.medical_id;
+
+        $("totalEncounters").textContent =
+            data.total_encounters;
+
+        const select = $("historicalEncounter");
+
+        select.replaceChildren();
+
+        data.encounters.forEach(record => {
+
+            const option =
+                document.createElement("option");
+
+            option.value = record.encounter_id;
+
+            const days = String(
+                record.time_in_hospital
+            ) === "1" ? "day" : "days";
+
+            option.textContent =
+                `Encounter ${record.encounter_id}` +
+                ` | Age ${record.age}` +
+                ` | ${record.time_in_hospital} ${days}`;
+
+            select.appendChild(option);
+
+        });
+
+        $("historicalEncounterSection").hidden =
+            false;
+
+        showStatus(
+
+            `${data.encounters.length} historical ` +
+            `hospital encounters retrieved successfully.`
+
+        );
+
+        $("historicalEncounterSection")
+            .scrollIntoView({
+
+                behavior: "smooth",
+                block: "start"
+
+            });
+
+    } catch (error) {
+
+        clearRecords();
+
+        showStatus(error.message, true);
+
+    } finally {
+
+        setBusy(false);
+
+    }
+}
+
+
+// ==========================================
+// SEARCH FORM SUBMISSION
 // ==========================================
 
 $("historicalSearchForm").addEventListener(
 
     "submit",
 
-    async event => {
+    event => {
 
         event.preventDefault();
 
-        if (busy) return;
-
-        const version = sessionVersion;
-
-        clearRecords();
-
-        const medicalId =
-            $("historicalMedicalId").value.trim();
-
-        if (!/^[0-9]{1,30}$/.test(medicalId)) {
-
-            showStatus(
-                "Enter a valid historical Medical ID.",
-                true
-            );
-
-            return;
-
-        }
-
-        setBusy(true);
-
-        showStatus("Searching MySQL database...");
-
-        try {
-
-            const data = await apiRequest(
-
-                `/historical/patients/${encodeURIComponent(medicalId)}`
-
-            );
-
-            if (version !== sessionVersion) return;
-
-            selectedMedicalId = data.medical_id;
-
-            $("displayMedicalId").textContent =
-                data.medical_id;
-
-            $("totalEncounters").textContent =
-                data.total_encounters;
-
-            const select = $("historicalEncounter");
-
-            select.replaceChildren();
-
-            data.encounters.forEach(record => {
-
-                const option =
-                    document.createElement("option");
-
-                option.value = record.encounter_id;
-
-                option.textContent =
-                    `Encounter ${record.encounter_id}` +
-                    ` | Age ${record.age}` +
-                    ` | ${record.time_in_hospital} days`;
-
-                select.appendChild(option);
-
-            });
-
-            $("historicalEncounterSection").hidden = false;
-
-            showStatus(
-                "Authorized historical records retrieved."
-            );
-
-        } catch (error) {
-
-            if (version !== sessionVersion) return;
-
-            showStatus(error.message, true);
-
-        } finally {
-
-            if (version === sessionVersion) {
-
-                setBusy(false);
-
-            }
-
-        }
+        searchPatient();
 
     }
 
@@ -297,7 +390,7 @@ $("historicalSearchForm").addEventListener(
 
 
 // ==========================================
-// CLEAR OLD RESULT WHEN INPUT CHANGES
+// CLEAR OLD RESULTS WHEN INPUT CHANGES
 // ==========================================
 
 $("historicalMedicalId").addEventListener(
@@ -305,6 +398,8 @@ $("historicalMedicalId").addEventListener(
     "input",
 
     () => {
+
+        if (busy) return;
 
         clearRecords();
 
@@ -316,6 +411,7 @@ $("historicalMedicalId").addEventListener(
 
 );
 
+
 $("historicalEncounter").addEventListener(
 
     "change",
@@ -324,13 +420,17 @@ $("historicalEncounter").addEventListener(
 
         $("historicalResultSection").hidden = true;
 
+        showPredictionStatus("");
+
+        setBusy(false);
+
     }
 
 );
 
 
 // ==========================================
-// HISTORICAL PREDICTION
+// HISTORICAL RISK PREDICTION
 // ==========================================
 
 $("historicalPredictButton").addEventListener(
@@ -341,14 +441,17 @@ $("historicalPredictButton").addEventListener(
 
         if (busy || !selectedMedicalId) return;
 
-        const version = sessionVersion;
+        const medicalId = selectedMedicalId;
 
         const encounterId =
             $("historicalEncounter").value;
 
         if (!encounterId) {
 
-            showStatus("Select an encounter.", true);
+            showPredictionStatus(
+                "Select a hospital encounter.",
+                true
+            );
 
             return;
 
@@ -358,43 +461,90 @@ $("historicalPredictButton").addEventListener(
 
         $("historicalResultSection").hidden = true;
 
-        showStatus("Calculating readmission risk...");
+        showPredictionStatus(
+            "Retrieving medical features and " +
+            "calculating readmission risk..."
+        );
 
         try {
 
             const data = await apiRequest(
 
-                `/historical/predict/` +
-                `${encodeURIComponent(selectedMedicalId)}/` +
+                `/historical/demo/predict/` +
+                `${encodeURIComponent(medicalId)}/` +
                 `${encodeURIComponent(encounterId)}`,
 
                 "POST"
 
             );
 
-            if (version !== sessionVersion) return;
+            if (
+                String(data.medical_id) !== medicalId ||
+                String(data.encounter_id) !== encounterId
+            ) {
 
-            const probability = Number(
-                data.early_readmission_probability
-            );
+                throw new Error(
+                    "Prediction record does not match " +
+                    "the selected encounter."
+                );
+
+            }
+
+            const probability =
+                data.early_readmission_probability;
 
             if (
+                typeof probability !== "number" ||
                 !Number.isFinite(probability) ||
                 probability < 0 ||
                 probability > 100
             ) {
 
-                throw new Error("Invalid prediction result.");
+                throw new Error(
+                    "Invalid prediction probability."
+                );
 
             }
 
-            const riskLevel = data.risk_level;
+            const riskLevel = String(data.risk_level)
+                .replace(/\s+Risk$/i, "")
+                .trim();
 
-            const color = riskLevel === "Low"
-                ? "#168653"
-                : riskLevel === "Moderate"
-                    ? "#e99b19"
-                    : "#dc3545";
+            const riskColors = {
+
+                Low: "#168653",
+
+                Moderate: "#e99b19",
+
+                High: "#dc3545"
+
+            };
+
+            if (
+                !Object.prototype.hasOwnProperty.call(
+                    riskColors,
+                    riskLevel
+                )
+            ) {
+
+                throw new Error(
+                    "Invalid risk classification."
+                );
+
+            }
+
+            if (
+                data.prediction !== 0 &&
+                data.prediction !== 1
+            ) {
+
+                throw new Error(
+                    "Invalid prediction class."
+                );
+
+            }
+
+            const color = riskColors[riskLevel];
 
             $("historicalProbability").textContent =
                 `${probability.toFixed(2)}%`;
@@ -419,44 +569,119 @@ $("historicalPredictButton").addEventListener(
                     ? "Early readmission predicted"
                     : "Early readmission not predicted";
 
+            $("resultMedicalId").textContent =
+                data.medical_id;
+
             $("resultEncounter").textContent =
                 data.encounter_id;
 
             $("resultAge").textContent =
-                data.age;
+                data.age ?? "Not available";
 
             $("resultGender").textContent =
-                data.gender;
+                data.gender ?? "Not available";
+
+            const stay = data.time_in_hospital;
 
             $("resultStay").textContent =
-                `${data.time_in_hospital} days`;
+                stay == null
+                    ? "Not available"
+                    : `${stay} ${
+                        String(stay) === "1"
+                            ? "day"
+                            : "days"
+                    }`;
 
-            $("historicalResultSection").hidden = false;
+            $("resultModel").textContent =
+                data.model ?? "Tuned Random Forest";
 
-            showStatus("Historical prediction completed.");
+            $("resultDisclaimer").textContent =
+                data.disclaimer ??
+                "Historical research prediction " +
+                "for academic demonstration only. " +
+                "Not a current clinical assessment.";
 
-            $("historicalResultSection").scrollIntoView({
+            $("historicalResultSection").hidden =
+                false;
 
-                behavior: "smooth"
+            showPredictionStatus(
+                "Historical prediction completed successfully."
+            );
 
-            });
+            $("historicalResultSection")
+                .scrollIntoView({
+
+                    behavior: "smooth",
+                    block: "start"
+
+                });
 
         } catch (error) {
 
-            if (version !== sessionVersion) return;
+            $("historicalResultSection").hidden =
+                true;
 
-            showStatus(error.message, true);
+            showPredictionStatus(
+                error.message,
+                true
+            );
 
         } finally {
 
-            if (version === sessionVersion) {
-
-                setBusy(false);
-
-            }
+            setBusy(false);
 
         }
 
     }
 
 );
+
+
+// ==========================================
+// SEARCH ANOTHER PATIENT
+// ==========================================
+
+$("searchAnotherPatient").addEventListener(
+
+    "click",
+
+    () => {
+
+        if (busy) return;
+
+        clearRecords();
+
+        $("historicalMedicalId").value = "";
+
+        showStatus("");
+
+        setBusy(false);
+
+        $("historicalSearchSection")
+            .scrollIntoView({
+
+                behavior: "smooth",
+                block: "start"
+
+            });
+
+        $("historicalMedicalId").focus({
+
+            preventScroll: true
+
+        });
+
+    }
+
+);
+
+
+// ==========================================
+// INITIALIZE PAGE
+// ==========================================
+
+clearRecords();
+
+setBusy(false);
+
+loadDemoPatients();
