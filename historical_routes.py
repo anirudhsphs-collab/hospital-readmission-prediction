@@ -1,4 +1,6 @@
 
+import os
+import re
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,7 +11,18 @@ from historical_service import predict_historical_record
 logger = logging.getLogger(__name__)
 
 
-# Approved historical research demonstration patients
+# ==========================================
+# HISTORICAL DATASET CONFIGURATION
+# ==========================================
+
+FULL_DATASET_ACCESS = (
+    os.getenv("HISTORICAL_FULL_ACCESS", "false")
+    .strip()
+    .lower() == "true"
+)
+
+
+# Quick-access demonstration Medical IDs
 
 DEMO_MEDICAL_IDS = {
     "88785891",
@@ -28,6 +41,43 @@ DISCLAIMER = (
 )
 
 
+# ==========================================
+# VALIDATE IDENTIFIERS
+# ==========================================
+
+def validate_identifier(value):
+
+    if not re.fullmatch(r"[0-9]{1,30}", value):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid historical identifier."
+        )
+
+
+def validate_demo_id(medical_id):
+
+    validate_identifier(medical_id)
+
+    if FULL_DATASET_ACCESS:
+
+        return
+
+    if medical_id not in DEMO_MEDICAL_IDS:
+
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "This Medical ID is not available "
+                "in the current demonstration mode."
+            )
+        )
+
+
+# ==========================================
+# HISTORICAL PATIENT ROUTER
+# ==========================================
+
 def create_historical_router(verify_google_user):
 
     router = APIRouter(
@@ -35,37 +85,31 @@ def create_historical_router(verify_google_user):
         tags=["Historical Patient Records"]
     )
 
-    # ======================================
-    # VALIDATE DEMO MEDICAL ID
-    # ======================================
-
-    def validate_demo_id(medical_id):
-
-        if medical_id not in DEMO_MEDICAL_IDS:
-
-            raise HTTPException(
-                status_code=404,
-                detail=(
-                    "This Medical ID is not available "
-                    "for academic demonstration."
-                )
-            )
 
     # ======================================
-    # AVAILABLE DEMO PATIENTS
+    # AVAILABLE QUICK-ACCESS MEDICAL IDS
     # ======================================
 
     @router.get("/demo/patients")
     def get_demo_patients():
 
         return {
+
             "medical_ids": sorted(DEMO_MEDICAL_IDS),
-            "data_type": "Academic research demonstration",
+
+            "full_dataset_access": FULL_DATASET_ACCESS,
+
+            "data_type": (
+                "Academic historical research dataset"
+            ),
+
             "disclaimer": DISCLAIMER
+
         }
 
+
     # ======================================
-    # SEARCH DEMO PATIENT BY MEDICAL ID
+    # SEARCH HISTORICAL PATIENT
     # ======================================
 
     @router.get("/demo/patients/{medical_id}")
@@ -93,19 +137,29 @@ def create_historical_router(verify_google_user):
 
             raise HTTPException(
                 status_code=404,
-                detail="No historical records found."
+                detail=(
+                    "Medical ID not found in the "
+                    "historical research dataset."
+                )
             )
 
         return {
+
             "medical_id": medical_id,
+
             "total_encounters": len(records),
+
             "encounters": records,
-            "data_type": "Historical research demonstration",
+
+            "data_type": "Historical research dataset",
+
             "disclaimer": DISCLAIMER
+
         }
 
+
     # ======================================
-    # DEMO HISTORICAL PREDICTION
+    # HISTORICAL RISK PREDICTION
     # ======================================
 
     @router.post(
@@ -117,6 +171,8 @@ def create_historical_router(verify_google_user):
     ):
 
         validate_demo_id(medical_id)
+
+        validate_identifier(encounter_id)
 
         with database_session() as cursor:
 
@@ -136,7 +192,10 @@ def create_historical_router(verify_google_user):
 
             raise HTTPException(
                 status_code=404,
-                detail="Historical encounter not found."
+                detail=(
+                    "Historical encounter not found "
+                    "for the selected Medical ID."
+                )
             )
 
         return build_prediction_response(
@@ -144,6 +203,7 @@ def create_historical_router(verify_google_user):
             encounter_id,
             record
         )
+
 
     # ======================================
     # PROTECTED PATIENT SEARCH
@@ -154,6 +214,8 @@ def create_historical_router(verify_google_user):
         medical_id: str,
         user: dict = Depends(verify_google_user)
     ):
+
+        validate_identifier(medical_id)
 
         with database_session() as cursor:
 
@@ -184,27 +246,42 @@ def create_historical_router(verify_google_user):
 
             raise HTTPException(
                 status_code=404,
-                detail="No authorized historical records found."
+                detail=(
+                    "No authorized historical records found."
+                )
             )
 
         return {
+
             "medical_id": medical_id,
+
             "total_encounters": len(records),
+
             "encounters": records,
-            "data_type": "Historical research demonstration",
+
+            "data_type": "Historical research dataset",
+
             "disclaimer": DISCLAIMER
+
         }
+
 
     # ======================================
     # PROTECTED HISTORICAL PREDICTION
     # ======================================
 
-    @router.post("/predict/{medical_id}/{encounter_id}")
+    @router.post(
+        "/predict/{medical_id}/{encounter_id}"
+    )
     def historical_prediction(
         medical_id: str,
         encounter_id: str,
         user: dict = Depends(verify_google_user)
     ):
+
+        validate_identifier(medical_id)
+
+        validate_identifier(encounter_id)
 
         with database_session() as cursor:
 
@@ -231,7 +308,9 @@ def create_historical_router(verify_google_user):
 
             raise HTTPException(
                 status_code=404,
-                detail="No authorized historical encounter found."
+                detail=(
+                    "No authorized historical encounter found."
+                )
             )
 
         return build_prediction_response(
@@ -239,6 +318,7 @@ def create_historical_router(verify_google_user):
             encounter_id,
             record
         )
+
 
     # ======================================
     # COMMON PREDICTION RESPONSE
@@ -255,13 +335,22 @@ def create_historical_router(verify_google_user):
             result = predict_historical_record(record)
 
             return {
+
                 "medical_id": medical_id,
+
                 "encounter_id": encounter_id,
+
                 "age": record["age"],
+
                 "gender": record["gender"],
-                "time_in_hospital": record["time_in_hospital"],
+
+                "time_in_hospital":
+                    record["time_in_hospital"],
+
                 **result,
+
                 "disclaimer": DISCLAIMER
+
             }
 
         except Exception:
@@ -277,5 +366,6 @@ def create_historical_router(verify_google_user):
                     "historical prediction."
                 )
             )
+
 
     return router
