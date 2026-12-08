@@ -16,6 +16,7 @@ const links = [
     ["dashboard.html", "▦", "My Dashboard"],
     ["assessment.html", "✚", "New Assessment"],
     ["historical.html", "⌕", "Historical Records"],
+    ["hospital.html", "✚", "Hospital Locator"],
     ["dashboard.html#myHistory", "◷", "My History"],
     ["profile.html", "♙", "My Profile"],
     ["stakeholder.html", "◎", "Stakeholder"],

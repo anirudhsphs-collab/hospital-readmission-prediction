@@ -89,6 +89,7 @@ def verify_google_user(
 ):
 
     if credentials is None:
+
         raise HTTPException(
             status_code=401,
             detail="Google authentication required."
@@ -108,11 +109,13 @@ def verify_google_user(
         )
 
         if decoded_token.get("iss") != expected_issuer:
+
             raise ValueError("Invalid token issuer")
 
         uid = decoded_token.get("sub")
 
         if not isinstance(uid, str) or not uid or len(uid) > 128:
+
             raise ValueError("Invalid user identity")
 
     except ValueError:
@@ -890,7 +893,6 @@ app.include_router(
 
 # ==========================================
 # MYSQL ASSESSMENT CRUD INTEGRATION
-# CORRECTED: REGISTER BEFORE FRONTEND MOUNT
 # ==========================================
 
 from assessment_service import create_assessment_router
